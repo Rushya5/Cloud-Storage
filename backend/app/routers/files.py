@@ -159,12 +159,17 @@ async def create_new_version(
     if not lock_service.is_locked_by_user(file_id, current_user["sub"]):
         raise HTTPException(status_code=423, detail="File must be locked before creating a new version")
     
-    version = await storage_service.save_file_version(
-        file_id=file_id,
-        file_content=file.file,
-        filename=file.filename,
-        user_id=current_user["sub"]
-    )
+    try:
+        version = await storage_service.save_file_version(
+            file_id=file_id,
+            file_content=file.file,
+            filename=file.filename,
+            user_id=current_user["sub"]
+        )
+    except ValueError as e:
+        if "too large" in str(e).lower():
+            raise HTTPException(status_code=413, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e))
     
     return FileVersionResponse(**version.to_dict())
 
