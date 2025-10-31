@@ -1,0 +1,141 @@
+Build a complete, production-ready full-stack web application titled “Enhanced Cloud Storage: File Locking and Performance Optimization.”
+
+The app must include backend (FastAPI), frontend (React + Vite + Tailwind CSS), PostgreSQL, Redis, and MinIO — all runnable locally or with Docker Compose. It must fully implement JWT authentication, file upload/download with versioning, locking system using Redis, and performance optimization with caching, compression, and chunked uploads.
+
+🧰 Tech Stack
+
+Backend: FastAPI (Python async), Uvicorn
+
+Frontend: React (Vite) + Tailwind CSS
+
+Database: PostgreSQL
+
+Cache/Locking: Redis
+
+Object Storage: MinIO (S3-compatible, switchable to AWS S3)
+
+Auth: JWT (PyJWT / jose)
+
+Migrations: Alembic
+
+Tests: Pytest (backend), Jest + React Testing Library (frontend)
+
+Docs: Auto OpenAPI via FastAPI
+
+DevOps: Docker Compose + .env.example + Makefile
+
+⚙️ Core Features
+
+✅ JWT signup/login/logout with hashed passwords
+✅ File upload/download (store in MinIO, metadata in PostgreSQL)
+✅ Exclusive file locking with Redis TTL and Postgres persistence
+✅ Lock APIs: /lock, /unlock, /force-unlock (admin only)
+✅ Auto-expire locks and notify users via WebSocket
+✅ Chunked/multipart uploads, optional gzip compression
+✅ Redis metadata caching with invalidation on update
+✅ Async I/O and concurrent upload parallelism
+✅ File versioning (list/restore previous versions)
+✅ Metrics dashboard: cache hit ratio, active locks, throughput
+✅ Real-time WebSocket updates for lock and upload progress
+✅ Role-based access (admin / user)
+
+🌐 Frontend Requirements
+
+Responsive React + Vite + Tailwind SPA
+
+Pages: Login / Signup / Dashboard / Metrics
+
+Dashboard shows file list, owner, lock state, version
+
+Upload with progress bars + compression toggle
+
+File detail modal (lock/unlock/version restore)
+
+Real-time toasts for lock/unlock events
+
+Auto-detect backend URL (VITE_API_URL or fallback http://localhost:8000)
+
+🧱 Infra & DevOps
+
+Docker Compose runs: backend, frontend, postgres, redis, minio
+
+.env.example with keys:
+
+DATABASE_URL=postgresql://user:pass@db:5432/files_db
+REDIS_URL=redis://redis:6379
+MINIO_ENDPOINT=http://minio:9000
+MINIO_ACCESS_KEY=minioadmin
+MINIO_SECRET_KEY=minioadmin
+MINIO_BUCKET=files
+JWT_SECRET=supersecretjwt
+BACKEND_CORS_ORIGINS=http://localhost:5173
+
+
+make up, make migrate, make seed, make test scripts
+
+Fallback: use local memory + filesystem if Redis/MinIO not available (for Replit).
+
+🧪 Tests & Quality
+
+pytest for backend, Jest for frontend
+
+Integration test: upload + lock conflict simulation
+
+Concurrency + benchmark scripts
+
+Lint: black/isort (Python), eslint/prettier (React)
+
+Full modular structure (models, routes, schemas, services)
+
+🧩 Extras
+
+.github/workflows/ci.yml for CI
+
+Optional Helm chart for Kubernetes
+
+Configurable S3/MinIO backend via env var
+
+Auto-release inactive locks + notifications
+
+Graceful handling for expired JWT, lock conflict, missing file
+
+📁 Output Format
+
+Generate this file structure:
+
+backend/
+  app/
+    main.py
+    models/
+    routers/
+    services/
+    schemas/
+  tests/
+  alembic/
+  Dockerfile
+frontend/
+  src/
+    components/
+    pages/
+    api/
+  Dockerfile
+docker-compose.yml
+.env.example
+Makefile
+README.md
+
+
+README must include:
+
+Architecture diagram (ASCII or image)
+
+API list + env variable docs
+
+Setup/run/test/deploy instructions
+
+Locking + optimization design explanation
+
+🧠 Final Note
+
+Deliver a complete, runnable system (not a scaffold) with all configs, scripts, and documentation.
+No follow-up questions — assume full implementation responsibility.
