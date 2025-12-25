@@ -1,5 +1,5 @@
 from typing import Optional
-from datetime import datetime
+from datetime import datetime, UTC
 
 
 class FileMetadata:
@@ -15,6 +15,7 @@ class FileMetadata:
         version: int = 1,
         is_compressed: bool = False,
         checksum: Optional[str] = None,
+        folder_id: Optional[str] = None,
         created_at: Optional[datetime] = None,
         updated_at: Optional[datetime] = None
     ):
@@ -28,8 +29,9 @@ class FileMetadata:
         self.version = version
         self.is_compressed = is_compressed
         self.checksum = checksum
-        self.created_at = created_at or datetime.utcnow()
-        self.updated_at = updated_at or datetime.utcnow()
+        self.folder_id = folder_id
+        self.created_at = created_at or datetime.now(UTC)
+        self.updated_at = updated_at or datetime.now(UTC)
     
     def to_dict(self):
         return {
@@ -43,6 +45,7 @@ class FileMetadata:
             "version": self.version,
             "is_compressed": self.is_compressed,
             "checksum": self.checksum,
+            "folder_id": self.folder_id,
             "created_at": self.created_at.isoformat(),
             "updated_at": self.updated_at.isoformat()
         }
@@ -54,13 +57,15 @@ class FileLock:
         file_id: str,
         user_id: str,
         user_email: str,
+        lock_password_hash: Optional[str] = None,
         acquired_at: Optional[datetime] = None,
         expires_at: Optional[datetime] = None
     ):
         self.file_id = file_id
         self.user_id = user_id
         self.user_email = user_email
-        self.acquired_at = acquired_at or datetime.utcnow()
+        self.lock_password_hash = lock_password_hash
+        self.acquired_at = acquired_at or datetime.now(UTC)
         self.expires_at = expires_at
     
     def to_dict(self):
@@ -89,7 +94,7 @@ class FileVersion:
         self.version_number = version_number
         self.filename = filename
         self.size = size
-        self.created_at = created_at or datetime.utcnow()
+        self.created_at = created_at or datetime.now(UTC)
         self.created_by = created_by
     
     def to_dict(self):

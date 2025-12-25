@@ -34,11 +34,43 @@ export default function Navbar() {
                 Dashboard
               </Link>
               <Link
+                to="/favorites"
+                className="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium"
+              >
+                Favorites
+              </Link>
+              <Link
+                to="/activity"
+                className="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium"
+              >
+                Activity
+              </Link>
+              <Link
+                to="/quota"
+                className="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium"
+              >
+                Quota
+              </Link>
+              <Link
+                to="/duplicates"
+                className="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium"
+              >
+                Duplicates
+              </Link>
+              <Link
                 to="/metrics"
                 className="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium"
               >
                 Metrics
               </Link>
+              {user?.is_admin && (
+                <Link
+                  to="/users"
+                  className="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium"
+                >
+                  Users
+                </Link>
+              )}
             </div>
           </div>
           

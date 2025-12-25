@@ -1,27 +1,33 @@
-# Enhanced Cloud Storage: File Locking and Performance Optimization
+# Enhanced Cloud Storage
 
-A production-ready full-stack web application for cloud file storage with advanced features including file locking, versioning, performance optimization, and real-time updates.
+A production-ready full-stack web application for cloud file storage with advanced features including file locking, versioning, sharing, real-time updates, and AWS S3 integration.
 
 ## 🎯 Features
 
 ### Core Functionality
-- **JWT Authentication**: Secure signup/login with bcrypt password hashing
-- **File Management**: Upload, download, and delete files with metadata tracking
-- **File Locking**: Exclusive file locking with Redis-like TTL and automatic expiration
-- **File Versioning**: Track version history and restore previous versions
-- **Performance Optimization**: In-memory caching, gzip compression, chunked uploads
-- **Real-time Updates**: WebSocket notifications for lock events and upload progress
-- **Role-Based Access**: Admin and user roles with granular permissions
-- **Metrics Dashboard**: Real-time cache hit ratio, active locks, and throughput stats
+- **JWT Authentication** - Secure signup/login with bcrypt password hashing
+- **File Management** - Upload, download, delete, and organize files
+- **File Locking** - Exclusive file locking with password protection and custom duration
+- **File Versioning** - Track version history and restore previous versions
+- **File Sharing** - Share files with specific users or public links (read/write permissions)
+- **Folders** - Organize files in folders with folder-level locking
+- **Real-time Updates** - WebSocket notifications for lock events and upload progress
+- **Role-Based Access** - Admin and user roles with granular permissions
 
 ### Advanced Features
-- Drag-and-drop file upload with progress bars
-- Automatic lock expiration and cleanup
-- Lock conflict detection and resolution
-- File compression toggle
-- Admin force-unlock capability
-- Version restore functionality
-- Responsive UI with Tailwind CSS
+- **Office Document Preview** - View PPT, Word, Excel files using Google Docs Viewer
+- **File Tags** - Organize files with custom tags and colors
+- **Comments & Mentions** - Add comments to files with @mentions
+- **Activity Feed** - Track all user actions (upload, delete, share, comment)
+- **Favorites** - Mark files as favorites for quick access
+- **Storage Quotas** - Per-user storage limits and usage tracking
+- **2FA (Admin Only)** - Two-factor authentication for admin accounts
+- **Write Passkeys** - Admin-managed passkeys for file write operations
+- **Antivirus Scanning** - ClamAV integration for file scanning (optional)
+- **Email Integration** - Email verification and password reset (optional)
+- **S3/MinIO Storage** - AWS S3 or MinIO object storage support
+- **PostgreSQL Database** - Optional database backend
+- **Redis Caching** - Optional Redis for distributed caching and locking
 
 ## 🏗 Architecture
 
@@ -52,7 +58,7 @@ A production-ready full-stack web application for cloud file storage with advanc
 │                     │                                        │
 │              ┌──────┴──────┐                                 │
 │              │ Filesystem  │                                 │
-│              │   Storage   │                                 │
+│              │   or S3     │                                 │
 │              └─────────────┘                                 │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -64,8 +70,11 @@ A production-ready full-stack web application for cloud file storage with advanc
 - **Server**: Uvicorn (ASGI)
 - **Authentication**: JWT (PyJWT / python-jose)
 - **Password Hashing**: bcrypt / passlib
-- **File I/O**: aiofiles (async)
-- **WebSocket**: Native WebSocket support
+- **Database**: PostgreSQL (optional, via SQLAlchemy)
+- **Caching**: Redis (optional)
+- **Storage**: Local filesystem or AWS S3/MinIO
+- **Email**: FastAPI-Mail (optional)
+- **2FA**: pyotp, qrcode
 - **Testing**: Pytest + pytest-asyncio
 
 ### Frontend
@@ -77,125 +86,243 @@ A production-ready full-stack web application for cloud file storage with advanc
 - **Notifications**: React Hot Toast
 - **WebSocket**: Native WebSocket API
 
-### Storage & Caching
-- **File Storage**: Local filesystem (easily swappable with MinIO/S3)
-- **Lock System**: In-memory with TTL (Redis-compatible interface)
-- **Metadata Cache**: In-memory LRU cache with automatic invalidation
-
-## 📁 Project Structure
-
-```
-.
-├── backend/
-│   ├── app/
-│   │   ├── main.py              # FastAPI application entry point
-│   │   ├── core/
-│   │   │   ├── config.py        # Application settings
-│   │   │   └── security.py      # JWT and password hashing
-│   │   ├── models/
-│   │   │   ├── user.py          # User data model
-│   │   │   └── file.py          # File, lock, and version models
-│   │   ├── schemas/
-│   │   │   ├── user.py          # Pydantic schemas for auth
-│   │   │   └── file.py          # Pydantic schemas for files
-│   │   ├── services/
-│   │   │   ├── user_service.py      # User management logic
-│   │   │   ├── storage_service.py   # File storage logic
-│   │   │   ├── lock_service.py      # File locking logic
-│   │   │   ├── cache_service.py     # Caching logic
-│   │   │   └── websocket_service.py # WebSocket management
-│   │   └── routers/
-│   │       ├── auth.py          # Authentication endpoints
-│   │       ├── files.py         # File management endpoints
-│   │       ├── locks.py         # Lock management endpoints
-│   │       ├── metrics.py       # Metrics endpoints
-│   │       └── websocket.py     # WebSocket endpoints
-│   ├── tests/
-│   │   ├── test_auth.py         # Authentication tests
-│   │   ├── test_files.py        # File operation tests
-│   │   └── test_locks.py        # Lock mechanism tests
-│   └── requirements.txt         # Python dependencies
-├── frontend/
-│   ├── src/
-│   │   ├── main.jsx             # React entry point
-│   │   ├── App.jsx              # Main application component
-│   │   ├── api/
-│   │   │   ├── client.js        # Axios client configuration
-│   │   │   ├── auth.js          # Auth API calls
-│   │   │   ├── files.js         # File API calls
-│   │   │   ├── locks.js         # Lock API calls
-│   │   │   └── metrics.js       # Metrics API calls
-│   │   ├── contexts/
-│   │   │   ├── AuthContext.jsx      # Authentication context
-│   │   │   └── WebSocketContext.jsx # WebSocket context
-│   │   ├── pages/
-│   │   │   ├── LoginPage.jsx        # Login page
-│   │   │   ├── SignupPage.jsx       # Signup page
-│   │   │   ├── Dashboard.jsx        # File dashboard
-│   │   │   └── MetricsPage.jsx      # Metrics dashboard
-│   │   └── components/
-│   │       ├── Navbar.jsx           # Navigation bar
-│   │       ├── FileUpload.jsx       # File upload component
-│   │       ├── FileList.jsx         # File list component
-│   │       └── FileDetailModal.jsx  # File detail modal
-│   └── package.json             # Node.js dependencies
-├── storage/
-│   ├── files/                   # Uploaded files
-│   └── versions/                # File versions
-├── .env.example                 # Environment variables template
-└── README.md                    # This file
-```
-
-## 🚀 Setup and Installation
+## 🚀 Quick Start
 
 ### Prerequisites
-- Python 3.11+
-- Node.js 20+
-- Git
+- Python 3.11+ (3.13 recommended)
+- Node.js 20+ and npm
+- Virtual environment (optional but recommended)
 
-### 1. Clone the Repository
-```bash
-git clone <repository-url>
-cd enhanced-cloud-storage
-```
+### Installation
 
-### 2. Environment Configuration
-```bash
-cp .env.example .env
-# Edit .env with your configuration
-```
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd CloudStorageFiles
+   ```
 
-### 3. Backend Setup
+2. **Set up Python environment**
+   ```bash
+   # Create virtual environment (if not exists)
+   python3 -m venv .venv
+   source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+   
+   # Install backend dependencies
+   cd backend
+   pip install -r requirements.txt
+   ```
+
+3. **Set up frontend**
+   ```bash
+   cd frontend
+   npm install
+   ```
+
+4. **Configure environment variables**
+   
+   Create `backend/.env`:
+   ```env
+   JWT_SECRET=your-super-secret-jwt-key-change-in-production
+   ADMIN_EMAIL=admin@example.com
+   ADMIN_PASSWORD=admin123
+   BACKEND_CORS_ORIGINS=http://localhost:5173,http://localhost:5000
+   ```
+
+   Create `frontend/.env` (optional, for custom API URL):
+   ```env
+   VITE_API_URL=http://localhost:8000
+   ```
+
+### Running the Application
+
+**Terminal 1 - Backend:**
 ```bash
 cd backend
-pip install -r requirements.txt
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-### 4. Frontend Setup
-```bash
-cd frontend
-npm install
-```
-
-### 5. Run the Application
-
-In one terminal (Backend):
-```bash
-cd backend
-uvicorn app.main:app --host 0.0.0.0 --port 8000
-```
-
-In another terminal (Frontend):
+**Terminal 2 - Frontend:**
 ```bash
 cd frontend
 npm run dev
 ```
 
-Access the application at: http://localhost:5000
+**Access the application:**
+- Frontend: http://localhost:5000 (or the port shown in terminal)
+- Backend API: http://localhost:8000
+- API Docs: http://localhost:8000/docs
 
-### Default Credentials
-- Email: `admin@example.com`
-- Password: `admin123`
+### Default Login Credentials
+- **Email**: `admin@example.com`
+- **Password**: `admin123`
+
+## 📋 Configuration
+
+### Environment Variables
+
+**Backend (`backend/.env`):**
+```env
+# JWT Configuration
+JWT_SECRET=your-secret-key
+JWT_ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+
+# Admin User
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=admin123
+
+# CORS
+BACKEND_CORS_ORIGINS=http://localhost:5173,http://localhost:5000
+
+# Storage Backend: filesystem, s3, or minio
+STORAGE_BACKEND=filesystem
+STORAGE_PATH=./storage/files
+VERSIONS_PATH=./storage/versions
+
+# Database (optional)
+USE_DATABASE=false
+DATABASE_URL=postgresql://user:pass@localhost:5432/dbname
+
+# Redis (optional)
+USE_REDIS=false
+REDIS_URL=redis://localhost:6379
+
+# AWS S3 (optional)
+AWS_ACCESS_KEY_ID=your_access_key
+AWS_SECRET_ACCESS_KEY=your_secret_key
+AWS_REGION=us-east-1
+AWS_S3_BUCKET=your-bucket-name
+AWS_S3_ENDPOINT_URL=  # Leave empty for AWS S3, or use http://localhost:9000 for MinIO
+AWS_S3_USE_SSL=true
+
+# Email (optional)
+MAIL_ENABLED=false
+MAIL_USERNAME=your-email@gmail.com
+MAIL_PASSWORD=your-app-password
+MAIL_FROM=your-email@gmail.com
+MAIL_PORT=587
+MAIL_SERVER=smtp.gmail.com
+
+# Antivirus (optional)
+ANTIVIRUS_ENABLED=false
+ANTIVIRUS_HOST=localhost
+ANTIVIRUS_PORT=3310
+```
+
+**Frontend (`frontend/.env`):**
+```env
+VITE_API_URL=http://localhost:8000
+```
+
+## ☁️ AWS S3 Setup
+
+### Step 1: Get AWS Credentials
+
+1. **Create AWS Account**: https://aws.amazon.com
+2. **Go to IAM Console**: https://console.aws.amazon.com/iam/
+3. **Create IAM User**:
+   - Click "Users" → "Add users"
+   - Username: `cloud-storage-app`
+   - Access type: **Programmatic access**
+   - Attach policy: `AmazonS3FullAccess`
+   - Save **Access Key ID** and **Secret Access Key**
+
+### Step 2: Create S3 Bucket
+
+1. **Go to S3 Console**: https://console.aws.amazon.com/s3/
+2. **Create Bucket**:
+   - Bucket name: `your-bucket-name` (must be globally unique)
+   - Region: Choose your region (e.g., `us-east-1`)
+   - Block Public Access: Keep enabled (we use presigned URLs)
+   - Click "Create bucket"
+
+### Step 3: Configure CORS
+
+1. **Select your bucket** → **Permissions** tab
+2. **Scroll to CORS** → **Edit**
+3. **Paste this configuration**:
+   ```json
+   [
+     {
+       "AllowedHeaders": ["*"],
+       "AllowedMethods": ["GET", "PUT", "POST", "DELETE", "HEAD"],
+       "AllowedOrigins": [
+         "http://localhost:5173",
+         "http://localhost:5000",
+         "http://172.29.5.222:5000"
+       ],
+       "ExposeHeaders": ["ETag"],
+       "MaxAgeSeconds": 3000
+     }
+   ]
+   ```
+4. **Save changes**
+
+### Step 4: Update Environment Variables
+
+Update `backend/.env`:
+```env
+STORAGE_BACKEND=s3
+AWS_ACCESS_KEY_ID=AKIA...  # Your Access Key ID
+AWS_SECRET_ACCESS_KEY=...  # Your Secret Access Key
+AWS_REGION=us-east-1       # Your bucket region
+AWS_S3_BUCKET=your-bucket-name
+AWS_S3_ENDPOINT_URL=       # Leave empty for AWS S3
+AWS_S3_USE_SSL=true
+```
+
+### Step 5: Restart Backend
+
+Restart your backend server. Files will now be stored in S3!
+
+## 📊 API Documentation
+
+Once the backend is running, visit:
+- **Swagger UI**: http://localhost:8000/docs
+- **ReDoc**: http://localhost:8000/redoc
+
+### Key Endpoints
+
+#### Authentication
+- `POST /auth/signup` - Create new account
+- `POST /auth/login` - Login and get JWT token
+- `POST /auth/login/2fa` - Login with 2FA code
+- `POST /auth/logout` - Logout
+
+#### Files
+- `GET /files/` - List all files
+- `POST /files/upload` - Upload a file
+- `GET /files/{file_id}` - Get file metadata
+- `GET /files/{file_id}/download` - Download file
+- `GET /files/{file_id}/preview` - Preview file (Office docs)
+- `DELETE /files/{file_id}` - Delete file
+- `GET /files/{file_id}/versions` - List file versions
+- `POST /files/{file_id}/versions` - Create new version
+
+#### Locks
+- `POST /locks/acquire` - Acquire file lock (with password and duration)
+- `POST /locks/release` - Release file lock
+- `POST /locks/force-release` - Force release (admin only)
+- `GET /locks/{file_id}` - Get lock status
+
+#### Sharing
+- `POST /shares/` - Share file with user
+- `GET /shares/shared-with-me` - Get files shared with me
+- `DELETE /shares/{share_id}` - Remove share
+
+#### Tags
+- `GET /tags/` - List all tags
+- `POST /tags/` - Create tag
+- `POST /tags/files/{file_id}` - Add tags to file
+
+#### Comments
+- `GET /comments/files/{file_id}` - Get file comments
+- `POST /comments/` - Add comment
+- `PUT /comments/{comment_id}` - Update comment
+- `DELETE /comments/{comment_id}` - Delete comment
+
+#### WebSocket
+- `WS /ws?token={jwt_token}` - WebSocket connection for real-time updates
 
 ## 🧪 Testing
 
@@ -205,142 +332,112 @@ cd backend
 pytest tests/ -v
 ```
 
-### Run All Tests
+### Run All Tests with Coverage
 ```bash
 pytest backend/tests/ -v --cov=backend/app
 ```
 
-## 📊 API Documentation
+## 🛠️ Troubleshooting
 
-Once the backend is running, visit:
-- Swagger UI: http://localhost:8000/docs
-- ReDoc: http://localhost:8000/redoc
+### Backend Issues
 
-### Key Endpoints
+**Port already in use:**
+```bash
+# Kill process on port 8000 (macOS/Linux)
+lsof -ti:8000 | xargs kill -9
 
-#### Authentication
-- `POST /auth/signup` - Create new account
-- `POST /auth/login` - Login and get JWT token
-- `POST /auth/logout` - Logout (client-side)
+# Or use a different port
+uvicorn app.main:app --port 8001
+```
 
-#### Files
-- `GET /files/` - List all files
-- `POST /files/upload` - Upload a file
-- `GET /files/{file_id}` - Get file metadata
-- `GET /files/{file_id}/download` - Download file
-- `DELETE /files/{file_id}` - Delete file
-- `GET /files/{file_id}/versions` - List file versions
-- `POST /files/{file_id}/versions` - Create new version
-- `POST /files/{file_id}/versions/{version_number}/restore` - Restore version
+**Import errors:**
+```bash
+# Make sure virtual environment is activated
+source .venv/bin/activate
+pip install -r backend/requirements.txt
+```
 
-#### Locks
-- `POST /locks/acquire` - Acquire file lock
-- `POST /locks/release` - Release file lock
-- `POST /locks/force-release` - Force release (admin only)
-- `GET /locks/` - List all active locks
-- `GET /locks/{file_id}` - Get lock status for file
+**Database connection errors:**
+- Check `DATABASE_URL` in `.env`
+- Ensure PostgreSQL is running
+- Verify database exists
 
-#### Metrics
-- `GET /metrics/` - Get performance metrics
+### Frontend Issues
 
-#### WebSocket
-- `WS /ws?token={jwt_token}` - WebSocket connection for real-time updates
+**Port already in use:**
+- Frontend will automatically try the next available port
+- Or change port in `package.json`: `"dev": "vite --port 5001"`
 
-## 🔒 File Locking System
+**Can't connect to backend:**
+- Verify backend is running on port 8000
+- Check `VITE_API_URL` in `frontend/.env`
+- Check browser console for CORS errors
+- Ensure backend is started with `--host 0.0.0.0` for network access
 
-### How It Works
+**Login fails:**
+- Check backend logs for errors
+- Verify admin user exists (should be created on startup)
+- Try default credentials: `admin@example.com` / `admin123`
 
-1. **Lock Acquisition**: User requests a lock on a file via `POST /locks/acquire`
-2. **TTL Management**: Lock automatically expires after 5 minutes (configurable)
-3. **Conflict Detection**: If another user holds the lock, request is rejected with 423 status
-4. **Auto-Expiration**: Background cleanup task removes expired locks every 60 seconds
-5. **Force Unlock**: Admins can force-release any lock
-6. **Real-time Notifications**: WebSocket broadcasts lock events to all connected clients
+### AWS S3 Issues
 
-### Lock States
+**Connection refused:**
+- Verify `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` are correct
+- Check `AWS_REGION` matches your bucket region
+- Ensure bucket name is correct
 
-- **Available**: File is not locked, any authorized user can acquire
-- **Locked**: File is locked by a user, operations restricted to lock holder
-- **Expired**: Lock TTL exceeded, automatically removed by cleanup task
+**CORS errors:**
+- Update CORS configuration in S3 bucket
+- Add your frontend URL to `AllowedOrigins`
 
-### Use Cases
+## 📁 Project Structure
 
-- **Editing**: Lock file before editing to prevent conflicts
-- **Version Control**: Lock required to create new version or restore previous version
-- **Deletion**: Can only delete unlocked files or files locked by you
+```
+CloudStorageFiles/
+├── backend/
+│   ├── app/
+│   │   ├── main.py              # FastAPI application
+│   │   ├── core/                # Configuration and security
+│   │   ├── models/              # Data models
+│   │   ├── schemas/             # Pydantic schemas
+│   │   ├── services/            # Business logic
+│   │   ├── routers/             # API endpoints
+│   │   └── db/                  # Database models and repositories
+│   ├── tests/                   # Test files
+│   ├── migrations/              # Alembic migrations
+│   └── requirements.txt         # Python dependencies
+├── frontend/
+│   ├── src/
+│   │   ├── api/                 # API client functions
+│   │   ├── components/          # React components
+│   │   ├── contexts/            # React contexts
+│   │   └── pages/               # Page components
+│   └── package.json             # Node.js dependencies
+├── storage/                     # File storage (created automatically)
+│   ├── files/                   # Uploaded files
+│   └── versions/                # File versions
+└── README.md                    # This file
+```
 
-## ⚡ Performance Optimization
-
-### Caching Strategy
-
-- **LRU Cache**: In-memory cache with configurable max size (default: 1000 entries)
-- **TTL**: Cache entries expire after 60 seconds (configurable)
-- **Invalidation**: Automatic cache invalidation on file updates
-- **Hit Ratio Tracking**: Real-time cache hit/miss statistics
-
-### File Upload Optimization
-
-- **Chunked Uploads**: Files uploaded in chunks for better memory management
-- **Compression**: Optional gzip compression (toggle in UI)
-- **Progress Tracking**: Real-time upload progress via WebSocket
-- **Async I/O**: Non-blocking file operations with aiofiles
-
-### Metrics Tracked
-
-- Cache hit ratio and total hits/misses
-- Active locks count
-- Total files and storage used
-- Upload throughput (MB/s)
-
-## 🌐 Deployment
+## 🚢 Deployment
 
 ### Production Considerations
 
-The application is designed to easily swap in production services:
+1. **Environment Variables**: Set all required environment variables
+2. **Database**: Use PostgreSQL instead of in-memory storage
+3. **Redis**: Use Redis for distributed caching and locking
+4. **Storage**: Use AWS S3 or MinIO for object storage
+5. **HTTPS**: Use HTTPS in production
+6. **CORS**: Update CORS origins to production domains
+7. **JWT Secret**: Use a strong, random JWT secret
+8. **Rate Limiting**: Enable rate limiting for API endpoints
 
-1. **Database**: Replace in-memory storage with PostgreSQL
-   ```python
-   # Set DATABASE_URL in .env
-   DATABASE_URL=postgresql://user:pass@localhost:5432/files_db
-   ```
+### Docker Deployment
 
-2. **Redis**: Replace in-memory locking with Redis
-   ```python
-   # Set REDIS_URL in .env
-   REDIS_URL=redis://localhost:6379
-   ```
-
-3. **Object Storage**: Replace filesystem with MinIO or AWS S3
-   ```python
-   # Set in .env
-   STORAGE_BACKEND=s3
-   AWS_S3_BUCKET=your-bucket
-   AWS_REGION=us-east-1
-   ```
-
-### Environment Variables
-
-See `.env.example` for all configuration options including:
-- JWT secret and expiration
-- CORS origins
-- Storage paths
-- Lock TTL settings
-- Cache configuration
-- File upload limits
-
-## 🛠 Development
-
-### Code Quality
-
-- **Backend**: black, isort for Python formatting
-- **Frontend**: ESLint, Prettier for JavaScript formatting
-
-### Architecture Patterns
-
-- **Backend**: Service layer pattern, dependency injection
-- **Frontend**: Context API for state management, component composition
-- **API**: RESTful design with OpenAPI documentation
-- **Real-time**: WebSocket for bidirectional communication
+Use the provided `docker-compose.yml`:
+```bash
+docker-compose up -d
+```
 
 ## 📝 License
 
@@ -349,17 +446,13 @@ This project is for demonstration purposes.
 ## 🤝 Contributing
 
 This is a demonstration project. For production use, consider:
-- Implementing proper database migrations (Alembic)
-- Adding comprehensive integration tests
+- Implementing comprehensive error handling
+- Adding more integration tests
 - Setting up CI/CD pipelines
 - Implementing rate limiting
 - Adding audit logging
 - Enhancing security headers
 - Setting up monitoring and alerting
-
-## 📞 Support
-
-For issues and questions, please refer to the API documentation at `/docs` when the application is running.
 
 ---
 

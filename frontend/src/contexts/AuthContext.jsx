@@ -26,11 +26,19 @@ export const AuthProvider = ({ children }) => {
   }, [])
 
   const login = async (email, password) => {
+    // Login with email and password
     const data = await authApi.login(email, password)
     localStorage.setItem('token', data.access_token)
     localStorage.setItem('user', JSON.stringify(data.user))
     setUser(data.user)
     return data
+  }
+
+  const setAuth = (token, user) => {
+    // Set authentication state directly (used after 2FA or other flows)
+    localStorage.setItem('token', token)
+    localStorage.setItem('user', JSON.stringify(user))
+    setUser(user)
   }
 
   const signup = async (email, password) => {
@@ -49,7 +57,7 @@ export const AuthProvider = ({ children }) => {
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, signup, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, signup, logout, setAuth, loading }}>
       {children}
     </AuthContext.Provider>
   )

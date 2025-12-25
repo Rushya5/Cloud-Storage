@@ -1,30 +1,52 @@
 import { useState } from 'react'
 import { uploadFile } from '../api/files'
+import { useAuth } from '../contexts/AuthContext'
 import toast from 'react-hot-toast'
 
 export default function FileUpload({ onUploadComplete }) {
+  const { user } = useAuth()
   const [uploading, setUploading] = useState(false)
   const [progress, setProgress] = useState(0)
   const [compress, setCompress] = useState(false)
   const [dragActive, setDragActive] = useState(false)
+  const [showPasskeyPrompt, setShowPasskeyPrompt] = useState(false)
+  const [pendingFile, setPendingFile] = useState(null)
+  const [passkey, setPasskey] = useState('')
 
-  const handleUpload = async (file) => {
+  const handleUpload = async (file, providedPasskey = null) => {
     if (!file) return
 
     setUploading(true)
     setProgress(0)
 
     try {
-      await uploadFile(file, compress, (percentCompleted) => {
+      await uploadFile(file, compress, providedPasskey, (percentCompleted) => {
         setProgress(percentCompleted)
       })
       toast.success('File uploaded successfully')
+      setPasskey('')
+      setShowPasskeyPrompt(false)
+      setPendingFile(null)
       onUploadComplete()
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Upload failed')
-    } finally {
-      setUploading(false)
-      setProgress(0)
+      const errorDetail = error.response?.data?.detail || ''
+      if (errorDetail.includes('passkey') && !providedPasskey) {
+        // Passkey required - show prompt
+        setPendingFile(file)
+        setShowPasskeyPrompt(true)
+        setUploading(false)
+        setProgress(0)
+      } else {
+        toast.error(errorDetail || 'Upload failed')
+        setUploading(false)
+        setProgress(0)
+      }
+    }
+  }
+  
+  const handlePasskeySubmit = () => {
+    if (pendingFile) {
+      handleUpload(pendingFile, passkey)
     }
   }
 
@@ -126,6 +148,55 @@ export default function FileUpload({ onUploadComplete }) {
           Enable gzip compression
         </label>
       </div>
+      
+      {/* Passkey Prompt Modal */}
+      {showPasskeyPrompt && (
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center">
+          <div className="relative bg-white p-6 rounded-lg shadow-xl w-full max-w-md">
+            <h3 className="text-lg font-bold text-gray-900 mb-4">Write Passkey Required</h3>
+            <p className="text-sm text-gray-600 mb-4">
+              A write passkey is required to upload files. Please enter your passkey.
+            </p>
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Write Passkey
+              </label>
+              <input
+                type="text"
+                value={passkey}
+                onChange={(e) => setPasskey(e.target.value)}
+                onKeyPress={(e) => {
+                  if (e.key === 'Enter') {
+                    handlePasskeySubmit()
+                  }
+                }}
+                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Enter your write passkey"
+                autoFocus
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => {
+                  setShowPasskeyPrompt(false)
+                  setPasskey('')
+                  setPendingFile(null)
+                }}
+                className="px-4 py-2 text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handlePasskeySubmit}
+                disabled={!passkey.trim()}
+                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
+              >
+                Upload
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

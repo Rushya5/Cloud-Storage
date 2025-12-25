@@ -12,12 +12,14 @@ class WebSocketManager:
     async def connect(self, websocket: WebSocket, user_id: str):
         await websocket.accept()
         self.user_connections[user_id] = websocket
+        # Only log successful connections (not expired token rejections)
         print(f"WebSocket connected for user: {user_id}")
     
     def disconnect(self, user_id: str):
         if user_id in self.user_connections:
             del self.user_connections[user_id]
-            print(f"WebSocket disconnected for user: {user_id}")
+            # Only log intentional disconnections (not expired token closes)
+            # print(f"WebSocket disconnected for user: {user_id}")
     
     async def send_personal_message(self, message: dict, user_id: str):
         if user_id in self.user_connections:
@@ -63,6 +65,25 @@ class WebSocketManager:
             "progress": progress,
             "timestamp": str(asyncio.get_event_loop().time())
         }, user_id)
+    
+    async def notify_unauthorized_write_attempt(self, file_id: str, user_id: str, user_email: str, action: str):
+        """Notify admin users about unauthorized write attempts"""
+        # Find all admin users and send them the alert
+        from ..services.user_service import user_service
+        all_users = user_service.get_all_users()
+        admin_user_ids = [u.id for u in all_users if u.is_admin]
+        
+        message = {
+            "type": "unauthorized_write_attempt",
+            "file_id": file_id,
+            "user_id": user_id,
+            "user_email": user_email,
+            "action": action,
+            "timestamp": str(asyncio.get_event_loop().time())
+        }
+        
+        for admin_id in admin_user_ids:
+            await self.send_personal_message(message, admin_id)
 
 
 ws_manager = WebSocketManager()

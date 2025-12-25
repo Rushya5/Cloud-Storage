@@ -1,0 +1,40 @@
+System Architecture Diagram (ASCII Art for Reference)
+
+┌─────────────────────────────────────────────────────────────┐
+│                    Frontend Layer (React)                    │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐    │
+│  │  Login   │  │Dashboard │  │ Metrics  │  │WebSocket │    │
+│  │  Signup  │  │  Files   │  │  Stats   │  │ Client   │    │
+│  └──────────┘  └──────────┘  └──────────┘  └──────────┘    │
+│         │              │              │             │        │
+│         └──────────────┴──────────────┴─────────────┘        │
+│                          │                                   │
+│                    API Client (Axios)                        │
+└──────────────────────────│───────────────────────────────────┘
+                           │ HTTP/WebSocket
+┌──────────────────────────│───────────────────────────────────┐
+│                    Backend Layer (FastAPI)                    │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐    │
+│  │   Auth   │  │  Files   │  │  Locks   │  │ Metrics  │    │
+│  │ Router   │  │ Router   │  │ Router   │  │ Router   │    │
+│  └────┬─────┘  └────┬─────┘  └────┬─────┘  └────┬─────┘    │
+│       │             │              │             │           │
+│  ┌────┴─────┐  ┌────┴─────┐  ┌────┴─────┐  ┌────┴─────┐    │
+│  │   User   │  │ Storage  │  │   Lock   │  │  Cache   │    │
+│  │ Service  │  │ Service  │  │ Service  │  │ Service  │    │
+│  └──────────┘  └────┬─────┘  └──────────┘  └──────────┘    │
+│                     │                                        │
+│              ┌──────┴──────┐                                 │
+│              │ Filesystem  │                                 │
+│              │   or S3     │                                 │
+│              └─────────────┘                                 │
+└─────────────────────────────────────────────────────────────┘
+
+Key Components:
+- Frontend: React 18, Vite, Tailwind CSS
+- Backend: FastAPI (Python), Uvicorn
+- Database: PostgreSQL (optional)
+- Cache/Lock: Redis (optional)
+- Storage: Filesystem or AWS S3/MinIO
+- Real-time: WebSocket
+

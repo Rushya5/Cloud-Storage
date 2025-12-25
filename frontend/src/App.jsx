@@ -6,9 +6,27 @@ import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
 import Dashboard from './pages/Dashboard'
 import MetricsPage from './pages/MetricsPage'
+import FavoritesPage from './pages/FavoritesPage'
+import ActivityPage from './pages/ActivityPage'
+import QuotaPage from './pages/QuotaPage'
+import DuplicatesPage from './pages/DuplicatesPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
+import VerifyEmailPage from './pages/VerifyEmailPage'
+import TwoFactorSetupPage from './pages/TwoFactorSetupPage'
+import UserManagementPage from './pages/UserManagementPage'
+import HomePage from './pages/HomePage'
 
 function PrivateRoute({ children }) {
-  const { user } = useAuth()
+  const { user, loading } = useAuth()
+  
+  // Wait for auth state to be restored from localStorage before checking
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center">
+      <div className="text-gray-600">Loading...</div>
+    </div>
+  }
+  
   return user ? children : <Navigate to="/login" />
 }
 
@@ -20,6 +38,7 @@ function App() {
           <div className="min-h-screen bg-gray-50">
             <Toaster position="top-right" />
             <Routes>
+              <Route path="/" element={<HomePage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/signup" element={<SignupPage />} />
               <Route
@@ -38,7 +57,57 @@ function App() {
                   </PrivateRoute>
                 }
               />
-              <Route path="/" element={<Navigate to="/dashboard" />} />
+              <Route
+                path="/favorites"
+                element={
+                  <PrivateRoute>
+                    <FavoritesPage />
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/activity"
+                element={
+                  <PrivateRoute>
+                    <ActivityPage />
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/quota"
+                element={
+                  <PrivateRoute>
+                    <QuotaPage />
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/duplicates"
+                element={
+                  <PrivateRoute>
+                    <DuplicatesPage />
+                  </PrivateRoute>
+                }
+              />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/verify-email" element={<VerifyEmailPage />} />
+              <Route
+                path="/2fa-setup"
+                element={
+                  <PrivateRoute>
+                    <TwoFactorSetupPage />
+                  </PrivateRoute>
+                }
+              />
+              <Route
+                path="/users"
+                element={
+                  <PrivateRoute>
+                    <UserManagementPage />
+                  </PrivateRoute>
+                }
+              />
             </Routes>
           </div>
         </Router>

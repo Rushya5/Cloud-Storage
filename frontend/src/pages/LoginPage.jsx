@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import * as authApi from '../api/auth'
 import toast from 'react-hot-toast'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
   const [loading, setLoading] = useState(false)
-  const { login } = useAuth()
+  const [requires2FA, setRequires2FA] = useState(false)
+  const { login, setAuth } = useAuth()
   const navigate = useNavigate()
 
   const handleSubmit = async (e) => {
@@ -15,11 +18,37 @@ export default function LoginPage() {
     setLoading(true)
     
     try {
-      await login(email, password)
-      toast.success('Logged in successfully')
-      navigate('/dashboard')
+      if (requires2FA) {
+        const response = await authApi.loginWith2FA(email, password, code)
+        if (response && response.access_token && response.user) {
+          setAuth(response.access_token, response.user)
+          toast.success('Logged in successfully')
+          navigate('/dashboard')
+        } else {
+          console.error('Invalid 2FA response:', response)
+          toast.error('Invalid response from server')
+        }
+      } else {
+        const response = await authApi.login(email, password)
+        console.log('Login response:', response)
+        
+        if (response.requires_2fa) {
+          setRequires2FA(true)
+          toast.info('Two-factor authentication required')
+        } else if (response && response.access_token && response.user) {
+          setAuth(response.access_token, response.user)
+          toast.success('Logged in successfully')
+          navigate('/dashboard')
+        } else {
+          console.error('Invalid login response:', response)
+          toast.error('Invalid response from server. Please check console for details.')
+        }
+      }
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Login failed')
+      console.error('Login error:', error)
+      console.error('Error response:', error.response)
+      const errorMessage = error.response?.data?.detail || error.message || 'Login failed'
+      toast.error(errorMessage)
     } finally {
       setLoading(false)
     }
@@ -63,13 +92,30 @@ export default function LoginPage() {
               placeholder="Enter your password"
             />
           </div>
+
+          {requires2FA && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                2FA Code
+              </label>
+              <input
+                type="text"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                required
+                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="Enter 6-digit code"
+                maxLength={6}
+              />
+            </div>
+          )}
           
           <button
             type="submit"
             disabled={loading}
             className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 disabled:bg-gray-400 transition duration-200"
           >
-            {loading ? 'Logging in...' : 'Login'}
+            {loading ? 'Logging in...' : requires2FA ? 'Verify & Login' : 'Login'}
           </button>
         </form>
         
@@ -79,14 +125,18 @@ export default function LoginPage() {
             Sign up
           </Link>
         </p>
-        
-        <div className="mt-6 p-4 bg-gray-100 rounded-md">
-          <p className="text-xs text-gray-600 text-center">
-            <strong>Demo Credentials:</strong><br />
-            Email: admin@example.com<br />
-            Password: admin123
-          </p>
-        </div>
+
+        <p className="mt-2 text-center text-sm text-gray-600">
+          <Link to="/forgot-password" className="text-blue-600 hover:text-blue-800">
+            Forgot password?
+          </Link>
+        </p>
+
+        <p className="mt-4 text-center text-sm text-gray-600">
+          <Link to="/" className="text-gray-500 hover:text-gray-700">
+            ← Back to Home
+          </Link>
+        </p>
       </div>
     </div>
   )

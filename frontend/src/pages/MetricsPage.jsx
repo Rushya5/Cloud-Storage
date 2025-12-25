@@ -2,14 +2,17 @@ import { useState, useEffect } from 'react'
 import { getMetrics } from '../api/metrics'
 import toast from 'react-hot-toast'
 import Navbar from '../components/Navbar'
+import { useAuth } from '../contexts/AuthContext'
 
 export default function MetricsPage() {
+  const { user } = useAuth()
   const [metrics, setMetrics] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [showAllUsers, setShowAllUsers] = useState(false)
 
   const loadMetrics = async () => {
     try {
-      const data = await getMetrics()
+      const data = await getMetrics(user?.is_admin && showAllUsers)
       setMetrics(data)
     } catch (error) {
       toast.error('Failed to load metrics')
@@ -22,7 +25,7 @@ export default function MetricsPage() {
     loadMetrics()
     const interval = setInterval(loadMetrics, 5000)
     return () => clearInterval(interval)
-  }, [])
+  }, [showAllUsers])
 
   const formatBytes = (bytes) => {
     if (bytes === 0) return '0 Bytes'
@@ -51,11 +54,26 @@ export default function MetricsPage() {
       <Navbar />
       
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Performance Metrics</h1>
-          <p className="mt-2 text-sm text-gray-600">
-            Real-time performance and usage statistics
-          </p>
+        <div className="mb-8 flex justify-between items-center">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">Performance Metrics</h1>
+            <p className="mt-2 text-sm text-gray-600">
+              {showAllUsers && user?.is_admin 
+                ? 'System-wide performance and usage statistics (All Users)'
+                : 'Your personal performance and usage statistics'}
+            </p>
+          </div>
+          {user?.is_admin && (
+            <label className="flex items-center space-x-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showAllUsers}
+                onChange={(e) => setShowAllUsers(e.target.checked)}
+                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+              />
+              <span className="text-sm text-gray-700">Show all users</span>
+            </label>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -75,7 +93,7 @@ export default function MetricsPage() {
               {metrics.active_locks}
             </p>
             <p className="mt-2 text-sm text-gray-600">
-              Currently locked files
+              {showAllUsers && user?.is_admin ? 'All locked files' : 'Your locked files'}
             </p>
           </div>
 
@@ -85,7 +103,7 @@ export default function MetricsPage() {
               {metrics.total_files}
             </p>
             <p className="mt-2 text-sm text-gray-600">
-              Files in storage
+              {showAllUsers && user?.is_admin ? 'All files in storage' : 'Your files in storage'}
             </p>
           </div>
 
@@ -95,7 +113,7 @@ export default function MetricsPage() {
               {formatBytes(metrics.total_storage_bytes)}
             </p>
             <p className="mt-2 text-sm text-gray-600">
-              Total disk usage
+              {showAllUsers && user?.is_admin ? 'Total system storage' : 'Your storage usage'}
             </p>
           </div>
 

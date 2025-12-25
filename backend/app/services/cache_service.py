@@ -1,7 +1,8 @@
 from typing import Optional, Any, Dict
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, UTC
 from collections import OrderedDict
 from ..core.config import settings
+from ..utils.redis_client import get_redis
 
 
 class CacheEntry:
@@ -10,7 +11,7 @@ class CacheEntry:
         self.expires_at = expires_at
     
     def is_expired(self) -> bool:
-        return datetime.utcnow() > self.expires_at
+        return datetime.now(UTC) > self.expires_at
 
 
 class CacheService:
@@ -20,11 +21,18 @@ class CacheService:
         self.ttl_seconds = settings.CACHE_TTL_SECONDS
         self.hits = 0
         self.misses = 0
+        self.redis = get_redis()
     
     def get(self, key: str) -> Optional[Any]:
         if not settings.CACHE_ENABLED:
             return None
-        
+        if self.redis:
+            value = self.redis.get(key)
+            if value is None:
+                self.misses += 1
+                return None
+            self.hits += 1
+            return value  # Note: for complex types, consider serialization (JSON)
         entry = self.cache.get(key)
         if entry is None:
             self.misses += 1
@@ -42,8 +50,10 @@ class CacheService:
     def set(self, key: str, value: Any, ttl: Optional[int] = None):
         if not settings.CACHE_ENABLED:
             return
-        
-        expires_at = datetime.utcnow() + timedelta(seconds=ttl or self.ttl_seconds)
+        if self.redis:
+            self.redis.set(key, value, ex=ttl or self.ttl_seconds)
+            return
+        expires_at = datetime.now(UTC) + timedelta(seconds=ttl or self.ttl_seconds)
         self.cache[key] = CacheEntry(value, expires_at)
         self.cache.move_to_end(key)
         
@@ -55,6 +65,10 @@ class CacheService:
             del self.cache[key]
     
     def invalidate_pattern(self, pattern: str):
+        if self.redis:
+            for key in self.redis.scan_iter(f"*{pattern}*"):
+                self.redis.delete(key)
+            return
         keys_to_delete = [k for k in self.cache.keys() if pattern in k]
         for key in keys_to_delete:
             del self.cache[key]

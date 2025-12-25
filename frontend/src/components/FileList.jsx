@@ -1,4 +1,52 @@
+import { useState } from 'react'
+import { bulkDelete, bulkMove } from '../api/files'
+import { listFolders } from '../api/folders'
+import toast from 'react-hot-toast'
+
 export default function FileList({ files, onFileClick }) {
+  const [selected, setSelected] = useState({})
+  const [folders, setFolders] = useState([])
+  const [showBulk, setShowBulk] = useState(false)
+
+  const toggleSelect = (fileId) => {
+    setSelected((prev) => ({ ...prev, [fileId]: !prev[fileId] }))
+  }
+  const selectedIds = Object.entries(selected).filter(([, v]) => v).map(([k]) => k)
+  const hasSelection = selectedIds.length > 0
+
+  const ensureFoldersLoaded = async () => {
+    if (folders.length === 0) {
+      try {
+        const data = await listFolders({})
+        setFolders(data)
+      } catch {}
+    }
+  }
+
+  const onBulkDelete = async () => {
+    if (!hasSelection) return
+    try {
+      const res = await bulkDelete(selectedIds)
+      toast.success(res.message || 'Deleted')
+      setSelected({})
+      window.location.reload()
+    } catch {
+      toast.error('Failed to delete')
+    }
+  }
+
+  const onBulkMove = async (folderId) => {
+    if (!hasSelection) return
+    try {
+      const res = await bulkMove(selectedIds, folderId || null)
+      toast.success(res.message || 'Moved')
+      setSelected({})
+      setShowBulk(false)
+      window.location.reload()
+    } catch {
+      toast.error('Failed to move')
+    }
+  }
   const formatFileSize = (bytes) => {
     if (bytes === 0) return '0 Bytes'
     const k = 1024
@@ -41,9 +89,53 @@ export default function FileList({ files, onFileClick }) {
 
   return (
     <div className="bg-white rounded-lg shadow overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-3">
+        <div className="text-sm text-gray-600">{hasSelection ? `${selectedIds.length} selected` : `${files.length} files`}</div>
+        <div className="flex items-center gap-2">
+          <button
+            className={`px-3 py-1.5 rounded ${hasSelection ? 'bg-red-600 text-white' : 'bg-gray-200 text-gray-500 cursor-not-allowed'}`}
+            disabled={!hasSelection}
+            onClick={onBulkDelete}
+          >
+            Delete Selected
+          </button>
+          <div className="relative">
+            <button
+              className={`px-3 py-1.5 rounded ${hasSelection ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-500 cursor-not-allowed'}`}
+              disabled={!hasSelection}
+              onClick={async () => { await ensureFoldersLoaded(); setShowBulk((v) => !v) }}
+            >
+              Move To...
+            </button>
+            {showBulk && (
+              <div className="absolute right-0 mt-2 w-56 bg-white border rounded shadow z-10">
+                <button className="w-full text-left px-3 py-2 hover:bg-gray-50" onClick={() => onBulkMove(null)}>Root</button>
+                <div className="max-h-64 overflow-auto">
+                  {folders.map((f) => (
+                    <button key={f.id} className="w-full text-left px-3 py-2 hover:bg-gray-50" onClick={() => onBulkMove(f.id)}>
+                      {f.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
       <table className="min-w-full divide-y divide-gray-200">
         <thead className="bg-gray-50">
           <tr>
+            <th className="px-6 py-3">
+              <input
+                type="checkbox"
+                onChange={(e) => {
+                  const checked = e.target.checked
+                  const next = {}
+                  files.forEach((f) => { next[f.id] = checked })
+                  setSelected(next)
+                }}
+              />
+            </th>
             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
               File Name
             </th>
@@ -71,6 +163,14 @@ export default function FileList({ files, onFileClick }) {
               onClick={() => onFileClick(file)}
               className="hover:bg-gray-50 cursor-pointer transition duration-150"
             >
+              <td className="px-6 py-4">
+                <input
+                  type="checkbox"
+                  checked={!!selected[file.id]}
+                  onChange={(e) => { e.stopPropagation(); toggleSelect(file.id) }}
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </td>
               <td className="px-6 py-4 whitespace-nowrap">
                 <div className="flex items-center">
                   <div className="flex-shrink-0 h-10 w-10">
